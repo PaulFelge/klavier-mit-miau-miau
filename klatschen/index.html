@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Klatschen mit Miau Miau</title>
+  <meta name="theme-color" content="#ecd8c0">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <!-- The drawn cat: hops along the notes, and stands in for the kitten clips where they can't play. -->
+  <svg width="0" height="0" class="defs" aria-hidden="true">
+    <symbol id="toon" viewBox="0 0 200 190">
+      <path class="fur" d="M38 78 L48 12 L92 46 Z M162 78 L152 12 L108 46 Z"/>
+      <path class="ear-in" d="M50 60 L55 28 L78 47 Z M150 60 L145 28 L122 47 Z"/>
+      <ellipse class="fur" cx="100" cy="102" rx="82" ry="66"/>
+      <path class="stripe" d="M100 40 v18 M84 42 l4 15 M116 42 l-4 15"/>
+      <ellipse class="eye" cx="68" cy="98" rx="17" ry="19"/>
+      <ellipse class="eye" cx="132" cy="98" rx="17" ry="19"/>
+      <circle class="pupil" cx="68" cy="98" r="10"/><circle class="eye" cx="72" cy="93" r="3.5"/>
+      <circle class="pupil" cx="132" cy="98" r="10"/><circle class="eye" cx="136" cy="93" r="3.5"/>
+      <ellipse class="blush" cx="48" cy="122" rx="12" ry="7"/>
+      <ellipse class="blush" cx="152" cy="122" rx="12" ry="7"/>
+      <path class="nose" d="M93 116 h14 l-7 8 Z"/>
+      <path class="mouth" d="M100 124 q-7 10 -15 4 M100 124 q7 10 15 4"/>
+      <ellipse class="paw-foot" cx="62" cy="176" rx="22" ry="13"/>
+      <ellipse class="paw-foot" cx="138" cy="176" rx="22" ry="13"/>
+    </symbol>
+  </svg>
+
+  <header class="bar">
+    <button id="back" class="round" aria-label="Zurück zu den Lektionen" hidden>←</button>
+    <h1 id="title">Klatschen mit Miau Miau</h1>
+  </header>
+
+  <main>
+    <button id="cat" class="cat" aria-label="Miau Miau, die Katze. Tipp sie an, dann hüpft sie.">
+      <!-- Every clip starts and ends facing the front, so the last frame of one is the first of the next. -->
+      <video id="clip-huepfen" class="on" src="assets/kitten-huepfen.mp4" muted playsinline preload="auto"></video>
+      <video id="clip-klatschen" src="assets/kitten-klatschen.mp4" muted playsinline preload="auto"></video>
+      <video id="clip-geschafft" src="assets/kitten-geschafft.mp4" muted playsinline preload="auto"></video>
+      <svg class="toon" viewBox="0 0 200 190" aria-hidden="true"><use href="#toon"/></svg>
+    </button>
+    <p id="bubble" class="bubble" aria-live="polite">Hallo! Ich bin Miau Miau. Komm, wir klatschen Noten!</p>
+
+    <section id="home" aria-label="Lektionen">
+      <ol id="lessons" class="lessons"></ol>
+      <button id="mic" class="pill" aria-pressed="false">🎤 Mikrofon an</button>
+      <p class="note-small">Mit Mikrofon hört Miau Miau dein Klatschen und Sprechen. Der Ton bleibt auf diesem Gerät, nichts wird aufgenommen oder verschickt. Ohne Mikrofon nimmst du die Klatsch-Pfote.</p>
+    </section>
+
+    <section id="lesson" aria-label="Lektion" hidden>
+      <p id="syl" class="syl-big" aria-hidden="true"></p>
+      <div id="track" class="track">
+        <svg id="hopper" class="toon" viewBox="0 0 200 190" aria-hidden="true"><use href="#toon"/></svg>
+        <ol id="row" class="row" aria-label="Die Noten"></ol>
+      </div>
+      <div class="controls">
+        <button id="hear" class="round large" aria-label="Noch mal anhören">👂</button>
+        <button id="paw" class="paw" aria-label="Klatsch-Pfote: tippen zum Klatschen, gedrückt halten für eine lange Note" aria-disabled="true">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <ellipse cx="50" cy="66" rx="24" ry="19"/>
+            <ellipse cx="20" cy="42" rx="10" ry="13"/><ellipse cx="40" cy="26" rx="10" ry="13"/>
+            <ellipse cx="60" cy="26" rx="10" ry="13"/><ellipse cx="80" cy="42" rx="10" ry="13"/>
+          </svg>
+        </button>
+        <button id="next" class="pill big" hidden>Weiter →</button>
+      </div>
+      <p id="paw-hint" class="note-small"></p>
+    </section>
+  </main>
+</body>
+</html>

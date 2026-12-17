@@ -1,0 +1,10 @@
+{
+  "name": "klatschen-mit-miau-miau",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "start": "python3 -m http.server 5174",
+    "test": "node --test"
+  }
+}

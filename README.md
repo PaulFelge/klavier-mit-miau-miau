@@ -51,3 +51,7 @@ ffmpeg -i in.mp3 -af "$T,areverse,$T,areverse" -ac 1 -b:a 64k assets/voice/<clip
 Scrubbing needs a server that supports HTTP range requests (`npm start`, GitHub Pages and Netlify all do).
 
 On a phone, the mic only works over HTTPS, so host the folder on any static host (GitHub Pages, Netlify, Cloudflare Pages). There is no build step.
+
+## Klatschen mit Miau Miau
+
+A second app in [`klatschen/`](klatschen/): no keyboard, she claps and speaks the note values (Ta‑a‑a‑a, Ta‑a, Ta, Ti‑ti). Live at https://paulfelge.github.io/klavier-mit-miau-miau/klatschen/
