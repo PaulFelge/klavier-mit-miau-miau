@@ -137,7 +137,8 @@ function say(text, parts = [text], done) {
     quietUntil = Math.max(quietUntil, performance.now() + 250);
     done?.();
   };
-  const fallback = () => { if (live() && !spoken) { spoken = true; speak(text, finish); } }; // clip missing or blocked
+  // Clip missing or blocked. A failed clip still reports itself as playing, which would keep the mic deaf: pause it.
+  const fallback = () => { voice.pause(); if (live() && !spoken) { spoken = true; speak(text, finish); } };
   const next = () => {
     if (!live() || spoken) return;
     if (!queue.length) return finish();

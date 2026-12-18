@@ -138,7 +138,8 @@ function say(text) {
       done();
     };
     let spoken = false;
-    const fallback = () => { if (id === sayId && !spoken) { spoken = true; speak(text, finish); } }; // clip missing or blocked
+    // Clip missing or blocked. A failed clip still reports itself as playing, which would keep the mic deaf: pause it.
+    const fallback = () => { voice.pause(); if (id === sayId && !spoken) { spoken = true; speak(text, finish); } };
     voice.onended = finish;
     voice.onerror = fallback;
     voice.src = `assets/voice/${clipName(text)}.mp3`;
@@ -432,6 +433,7 @@ async function toggleMic() {
   } catch {
     return say('Ich kann dich nicht hören. Frag einen Erwachsenen, ob er das Mikrofon erlaubt.');
   }
+  await ctx.resume().catch(() => {}); // iOS can suspend the audio when the mic starts
   micStream = stream;
   btn.setAttribute('aria-pressed', 'true');
   btn.textContent = '🎤 Mikrofon aus';
