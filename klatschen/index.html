@@ -6,6 +6,7 @@
   <title>Klatschen mit Miau Miau</title>
   <meta name="theme-color" content="#ecd8c0">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fredoka.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
@@ -48,10 +49,12 @@
     <section id="home" aria-label="Lektionen">
       <ol id="lessons" class="lessons"></ol>
       <button id="mic" class="pill" aria-pressed="false">🎤 Mikrofon an</button>
+      <a class="pill" href="../">🎹 Klavier spielen</a>
       <p class="note-small">Mit Mikrofon hört Miau Miau dein Klatschen und Sprechen. Der Ton bleibt auf diesem Gerät, nichts wird aufgenommen oder verschickt. Ohne Mikrofon nimmst du die Klatsch-Pfote.</p>
     </section>
 
     <section id="lesson" aria-label="Lektion" hidden>
+      <div id="cake" class="cake" hidden></div>
       <p id="syl" class="syl-big" aria-hidden="true"></p>
       <div id="track" class="track">
         <svg id="hopper" class="toon" viewBox="0 0 200 190" aria-hidden="true"><use href="#toon"/></svg>

@@ -11,7 +11,7 @@ export const TUNING = {
   voice: { on: 0.02, off: 0.012, hangMs: 80, minMs: 60, dip: 0.35, rebound: 2.2 },
   // Each gap between note starts may be off by `tol` (clapping) or `speakTol` (speaking).
   // A spoken long note must sound for at least `held` of its length; the last note for at most `cap` times its length.
-  judge: { tol: 0.35, speakTol: 0.42, held: 0.55, cap: 1.7 },
+  judge: { tol: 0.35, speakTol: 0.42, held: 0.55, cap: 1.7, alone: 600 }, // alone: ms per beat for a single note (Miau Miau's tempo)
 };
 
 export function rms(buf) {
@@ -43,7 +43,7 @@ export function tempo(starts, beats) {
 // Returns { ok } or { ok: false, why: 'few' | 'short' | 'rhythm', at }.
 export function judge(starts, lens, beats, mode = 'clap', j = TUNING.judge) {
   if (starts.length < beats.length) return { ok: false, why: 'few' };
-  const ms = tempo(starts, beats);
+  const ms = tempo(starts, beats) || j.alone; // one note has no gap to read her tempo from
   if (!(ms > 200 && ms < 2000)) return { ok: false, why: 'rhythm' };
   const tol = mode === 'speak' ? j.speakTol : j.tol;
   for (let i = 0; i < beats.length - 1; i++) {

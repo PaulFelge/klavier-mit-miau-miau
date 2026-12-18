@@ -131,3 +131,8 @@ test('calibrate: thresholds follow the room, nothing heard keeps the defaults', 
   assert.ok(loud.voice.on > quiet.voice.on);
   assert.equal(quiet.clap.gate, 0.1);
 });
+
+test('a single held note is judged against Miau Miau\'s tempo', () => {
+  assert.equal(judge([0], [2300], [4], 'speak').ok, true);
+  assert.equal(judge([0], [600], [4], 'speak').why, 'short');
+});

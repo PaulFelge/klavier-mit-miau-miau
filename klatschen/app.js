@@ -6,12 +6,22 @@ const SYL = { 4: 'Ta‑a‑a‑a', 2: 'Ta‑a', 1: 'Ta', 0.5: 'Ti' };
 const NAME = { 4: 'Ganze Note', 2: 'Halbe Note', 1: 'Viertelnote', 0.5: 'Achtelnote' };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Each step is [mode, pattern]: Miau Miau shows the pattern, then she claps or speaks it.
+// Each step is [mode, pattern, line?]: Miau Miau says the line, shows the pattern, then she claps or speaks it.
 //   clap: only the gaps between claps are judged, so a clapped pattern never ends on a long note.
 //   speak: how long each syllable sounds is judged too, so a pattern may end on Ta-a or Ta-a-a-a.
 // `secret` hides the syllables under the notes until she has done them: she has to read the note itself.
+// `cake`: the Katzenkuchen shows where the names come from. One cake always lasts four beats; the more kittens
+// share it, the smaller (and quicker) each piece. Each slice is eaten while its note sounds.
 const ENTCHEN_A = 'ta ta ta ta ta-a ta-a', ENTCHEN_B = 'ta ta ta ta ta-a-a-a';
 const LESSONS = [
+  { title: 'Der Katzenkuchen', icons: '🎂', cake: true,
+    intro: 'Schau mal, ein Katzenkuchen! Ein Kuchen dauert immer vier Schläge, egal wie viele Kätzchen mitessen.',
+    steps: [
+      ['speak', 'ta-a-a-a', 'Mama Katze isst den ganzen Kuchen allein. Ganz langsam: Ta-a-a-a. Das ist die ganze Note.'],
+      ['speak', 'ta-a ta-a', 'Zwei Kätzchen teilen den Kuchen. Jedes bekommt eine Hälfte: Ta-a, Ta-a. Das sind halbe Noten.'],
+      ['clap', 'ta ta ta ta', 'Vier Kätzchen! Jedes bekommt ein Viertel: Ta, Ta, Ta, Ta. Das sind Viertelnoten.'],
+      ['clap', 'ti-ti ti-ti ti-ti ti-ti', 'Acht kleine Kätzchen futtern ganz schnell. Jedes bekommt ein Achtel: Ti-ti, Ti-ti, Ti-ti, Ti-ti. Das sind Achtelnoten.'],
+    ] },
   { title: 'Ta und Ti‑ti', icons: [1, 0.5],
     intro: 'Die Viertelnote heißt Ta. Zwei Achtelnoten mit Balken heißen Ti-ti. Die sind doppelt so schnell!',
     steps: [['clap', 'ta ta ta ta'], ['clap', 'ti-ti ta ti-ti ta'], ['speak', 'ta ta ti-ti ta']] },
@@ -50,6 +60,19 @@ function noteSvg(b, flag = true) {
   return `<svg viewBox="0 0 40 76" aria-hidden="true">${head}${stem}${fl}</svg>`;
 }
 
+// The Katzenkuchen cut into n slices, clockwise from the top, with a kitten beside each slice (Mama Katze when n is 1).
+function cakeSvg(n) {
+  const C = 80, R = 46, at = (a, r) => [C + r * Math.sin(a), C - r * Math.cos(a)].map((v) => +v.toFixed(1));
+  const parts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * 2 * Math.PI, b = ((i + 1) / n) * 2 * Math.PI, size = n === 1 ? 40 : 24;
+    const d = n === 1 ? `M${C - R} ${C}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0`
+      : `M${C} ${C}L${at(a, R)}A${R} ${R} 0 0 1 ${at(b, R)}Z`;
+    const [x, y] = at(n === 1 ? Math.PI : (a + b) / 2, R + 4 + size / 2);
+    return `<path class="slice" d="${d}"/><use href="#toon" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"/>`;
+  });
+  return `<svg viewBox="-12 -12 184 184" aria-hidden="true">${parts.join('')}</svg>`;
+}
+
 // shortcut: progress lives in this browser only; fine for one child on one device.
 const store = {
   get() { try { return JSON.parse(localStorage.getItem('miau-klatschen-done') || '[]'); } catch { return []; } },
@@ -80,21 +103,53 @@ function tick(at = 0) {
   o.start(t); o.stop(t + 0.06);
 }
 
-// Miau Miau sings one note, `len` seconds long. Without `len` it sounds until the returned function is called.
+// Miau Miau plays one note, `len` seconds long: a glockenspiel strike, and under it a soft round tone that
+// lasts as long as the note, so a Ta-a-a-a is heard to be long. Without `len` it sounds until the returned function is called.
 function sing(at = 0, len) {
-  const to = out(), t = ctx.currentTime + at;
-  const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(560, t);
-  o.frequency.linearRampToValueAtTime(660, t + 0.07);
-  f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 2;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.3, t + 0.03);
-  o.connect(f).connect(g).connect(to);
+  const to = out(), t = ctx.currentTime + at, f0 = 784; // G5
+  const body = ctx.createGain();
+  // The strike: inharmonic partials of a metal bar, each dying away faster than the one below.
+  [[1, 0.22, 1.2], [2.76, 0.07, 0.4], [5.4, 0.03, 0.15]].forEach(([k, peak, decay]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = f0 * k;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    o.connect(g).connect(to);
+    o.start(t); o.stop(t + decay + 0.05);
+  });
+  const o = ctx.createOscillator();
+  o.type = 'triangle';
+  o.frequency.value = f0;
+  body.gain.setValueAtTime(0.0001, t);
+  body.gain.exponentialRampToValueAtTime(0.07, t + 0.06);
+  o.connect(body).connect(to);
   o.start(t);
-  const stop = (when) => { g.gain.cancelScheduledValues(when); g.gain.setTargetAtTime(0.0001, when, 0.025); o.stop(when + 0.2); };
+  const stop = (when) => { body.gain.cancelScheduledValues(when); body.gain.setTargetAtTime(0.0001, when, 0.03); o.stop(when + 0.25); };
   if (len) stop(t + Math.max(0.08, len - 0.1)); // ends a little early, so two notes in a row stay two notes
   return () => stop(ctx.currentTime);
+}
+
+// Miau Miau speaks the syllables in the demo: Ta, Ta-a, Ta-a-a-a, Ti-ti (assets/voice/, see README).
+// Decoded into the audio context so each one starts exactly on its note. A missing clip just stays silent.
+const SYL_CLIP = { 4: 'Ta-a-a-a', 2: 'Ta-a', 1: 'Ta', 0.5: 'Ti-ti' };
+let sylBufs = null;
+// Resolves to { beats: AudioBuffer or null }.
+function loadSyllables() {
+  sylBufs ??= Promise.all(Object.entries(SYL_CLIP).map(([b, text]) =>
+    fetch(`assets/voice/${clipName(text)}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((a) => ctx.decodeAudioData(a)).catch(() => null).then((buf) => [b, buf]))).then(Object.fromEntries);
+  return sylBufs;
+}
+function syllable(bufs, b, at, len) {
+  const buf = bufs[b];
+  if (!buf) return;
+  const to = out(), t = ctx.currentTime + at, src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf;
+  g.gain.setValueAtTime(1, t);
+  g.gain.setTargetAtTime(0.0001, t + len - 0.05, 0.02); // a long clip must not spill into the next note
+  src.connect(g).connect(to);
+  src.start(t); src.stop(t + len + 0.2);
 }
 
 // Recorded lines live in assets/voice/ (see README); a missing clip is read by the device voice instead.
@@ -115,7 +170,8 @@ function say(text) {
       done();
     };
     let spoken = false;
-    const fallback = () => { if (id === sayId && !spoken) { spoken = true; speak(text, finish); } }; // clip missing or blocked
+    // Clip missing or blocked. A failed clip still reports itself as playing, which would keep the mic deaf: pause it.
+    const fallback = () => { voice.pause(); if (id === sayId && !spoken) { spoken = true; speak(text, finish); } };
     voice.onended = finish;
     voice.onerror = fallback;
     voice.src = `assets/voice/${clipName(text)}.mp3`;
@@ -184,7 +240,9 @@ function confetti() {
 const row = $('row'), hopper = $('hopper');
 let cells = [], hopX = 0;
 
-function drawRow(beats) {
+function drawRow(beats, cake) {
+  $('cake').hidden = !cake;
+  if (cake) $('cake').innerHTML = cakeSvg(beats.length);
   let tis = 0; // Ti always comes in pairs: the first of each pair carries the Balken
   row.className = 'row';
   row.innerHTML = beats.map((b) => {
@@ -214,6 +272,14 @@ function catTo(i, ms, glide) {
        { translate: at(0.92), scale: '1.3 0.78', offset: 0.92 }, { translate: at(1), scale: '1 1' }]
     : [{ translate: at(0), easing: 'ease-out' }, { translate: at(0.5, -Math.min(30, 10 + ms / 25)), easing: 'ease-in' }, { translate: at(1) }],
   ms);
+}
+
+// A kitten eats slice i of the Katzenkuchen, taking `ms` (as long as its note lasts).
+function eat(i, ms) {
+  const p = $('cake').querySelectorAll('.slice')[i];
+  if (!p) return;
+  p.style.transitionDuration = `${calm.matches ? 0 : ms}ms`;
+  p.classList.add('eaten');
 }
 
 /* ---------------- A lesson ---------------- */
@@ -267,11 +333,12 @@ function openLesson(l) {
 async function runStep(l, s, intro) {
   stop();
   here = [l, s];
-  const my = gen, lesson = LESSONS[l], [mode, pattern] = lesson.steps[s], beats = parseBeat(pattern);
+  const my = gen, lesson = LESSONS[l], [mode, pattern, line] = lesson.steps[s], beats = parseBeat(pattern);
   $('syl').textContent = '';
   $('paw-hint').textContent = mode === 'clap' ? 'Pfote tippen = klatschen' : 'Pfote halten = lange Note';
-  drawRow(beats);
+  drawRow(beats, lesson.cake);
   if (intro) { react('huepfen'); await say(lesson.intro); if (my !== gen) return; }
+  if (line) { await say(line); if (my !== gen) return; }
   await demo(beats); if (my !== gen) return;
   await say(PROMPT[mode]); if (my !== gen) return;
   row.classList.toggle('secret', !!lesson.secret);
@@ -282,18 +349,25 @@ async function runStep(l, s, intro) {
 // Miau Miau performs the pattern: a click on every beat, a sung note, the note lit and its bar filling for
 // exactly as long as it lasts, and the cat hopping (short notes) or gliding (long notes) to the next one.
 async function demo(beats) {
-  const total = beats.reduce((a, b) => a + b, 0);
+  const total = beats.reduce((a, b) => a + b, 0), my = gen;
   show('Hör zu und schau!');
+  out();
+  const bufs = await loadSyllables(); // instant after the first time
+  if (my !== gen) return;
   quietUntil = performance.now() + total * BEAT * 1000 + 300;
   for (let k = 0; k < total; k++) tick(k * BEAT);
   let at = 0;
+  let tis = 0;
   beats.forEach((b, i) => {
     const ms = b * BEAT * 1000;
     sing(at, b * BEAT);
+    if (b !== 0.5) syllable(bufs, b, at, b * BEAT);
+    else if (tis++ % 2 === 0) syllable(bufs, b, at, 2 * b * BEAT); // one "Ti-ti" clip for the pair
     later(() => {
       cells[i].classList.add('now');
       $('syl').textContent = SYL[b];
       if (!calm.matches) cells[i].querySelector('i').animate({ scale: ['0 1', '1 1'] }, ms);
+      eat(i, ms);
       catTo(i + 1, ms, b >= 2);
       later(() => cells[i].classList.remove('now'), ms);
     }, at * 1000);
@@ -301,6 +375,7 @@ async function demo(beats) {
   });
   await sleep(total * BEAT * 1000 + 350);
   $('syl').textContent = '';
+  $('cake').querySelectorAll('.slice').forEach((p) => p.classList.remove('eaten')); // a fresh cake for her turn
   catTo(0, 250);
 }
 
@@ -311,6 +386,7 @@ function noteStart(t, src) {
   const i = turn.starts.push(t) - 1, last = i + 1 === turn.beats.length;
   clearTimeout(idle);
   cells[i].classList.add('on');
+  eat(i, 200);
   $('syl').textContent = SYL[turn.beats[i]];
   catTo(i, 160);
   if (turn.mode === 'clap') idle = setTimeout(finish, last ? 350 : 5000);
@@ -395,6 +471,7 @@ async function toggleMic() {
   } catch {
     return say('Ich kann dich nicht hören. Frag einen Erwachsenen, ob er das Mikrofon erlaubt.');
   }
+  await ctx.resume().catch(() => {}); // iOS can suspend the audio when the mic starts
   micStream = stream;
   btn.setAttribute('aria-pressed', 'true');
   btn.textContent = '🎤 Mikrofon aus';
