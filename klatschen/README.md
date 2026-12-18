@@ -75,3 +75,7 @@ To add a line, generate it with ElevenLabs v4, voice "Tilly Bramble" (via Magnif
 T='silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05'
 ffmpeg -i in.mp3 -af "$T,areverse,$T,areverse" -ac 1 -b:a 64k assets/voice/<clip-name>.mp3
 ```
+
+## Der Katzenkuchen
+
+The first lesson shows where the names come from: one cake always lasts four beats. Mama Katze eats it alone (Ganze, Ta‑a‑a‑a), 2 kittens get halves (Ta‑a), 4 get quarters (Ta), 8 get eighths (Ti‑ti). Each slice fades while its note sounds. New voice lines: the lesson intro and the four step lines in `LESSONS` (`app.js`).

@@ -265,3 +265,5 @@ main {
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
 .confetti span { position: absolute; top: -40px; font-size: 1.8rem; animation: fall 1.8s ease-in forwards; }
 @keyframes fall { to { translate: 0 110dvh; rotate: 270deg; } }
+
+a.pill { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }

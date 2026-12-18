@@ -6,12 +6,22 @@ const SYL = { 4: 'Ta‑a‑a‑a', 2: 'Ta‑a', 1: 'Ta', 0.5: 'Ti' };
 const NAME = { 4: 'Ganze Note', 2: 'Halbe Note', 1: 'Viertelnote', 0.5: 'Achtelnote' };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Each step is [mode, pattern]: Miau Miau shows the pattern, then she claps or speaks it.
+// Each step is [mode, pattern, line?]: Miau Miau says the line, shows the pattern, then she claps or speaks it.
 //   clap: only the gaps between claps are judged, so a clapped pattern never ends on a long note.
 //   speak: how long each syllable sounds is judged too, so a pattern may end on Ta-a or Ta-a-a-a.
 // `secret` hides the syllables under the notes until she has done them: she has to read the note itself.
+// `cake`: the Katzenkuchen shows where the names come from. One cake always lasts four beats; the more kittens
+// share it, the smaller (and quicker) each piece. Each slice is eaten while its note sounds.
 const ENTCHEN_A = 'ta ta ta ta ta-a ta-a', ENTCHEN_B = 'ta ta ta ta ta-a-a-a';
 const LESSONS = [
+  { title: 'Der Katzenkuchen', icons: '🎂', cake: true,
+    intro: 'Schau mal, ein Katzenkuchen! Ein Kuchen dauert immer vier Schläge, egal wie viele Kätzchen mitessen.',
+    steps: [
+      ['speak', 'ta-a-a-a', 'Mama Katze isst den ganzen Kuchen allein. Ganz langsam: Ta-a-a-a. Das ist die ganze Note.'],
+      ['speak', 'ta-a ta-a', 'Zwei Kätzchen teilen den Kuchen. Jedes bekommt eine Hälfte: Ta-a, Ta-a. Das sind halbe Noten.'],
+      ['clap', 'ta ta ta ta', 'Vier Kätzchen! Jedes bekommt ein Viertel: Ta, Ta, Ta, Ta. Das sind Viertelnoten.'],
+      ['clap', 'ti-ti ti-ti ti-ti ti-ti', 'Acht kleine Kätzchen futtern ganz schnell. Jedes bekommt ein Achtel: Ti-ti, Ti-ti, Ti-ti, Ti-ti. Das sind Achtelnoten.'],
+    ] },
   { title: 'Ta und Ti‑ti', icons: [1, 0.5],
     intro: 'Die Viertelnote heißt Ta. Zwei Achtelnoten mit Balken heißen Ti-ti. Die sind doppelt so schnell!',
     steps: [['clap', 'ta ta ta ta'], ['clap', 'ti-ti ta ti-ti ta'], ['speak', 'ta ta ti-ti ta']] },
@@ -48,6 +58,19 @@ function noteSvg(b, flag = true) {
   const stem = whole ? '' : '<path d="M25 59 V8" stroke="currentColor" stroke-width="3"/>';
   const fl = b < 1 && flag ? '<path d="M25 8 C25 18 37 22 35 36 C35 28 29 22 25 20 Z" fill="currentColor"/>' : '';
   return `<svg viewBox="0 0 40 76" aria-hidden="true">${head}${stem}${fl}</svg>`;
+}
+
+// The Katzenkuchen cut into n slices, clockwise from the top, with a kitten beside each slice (Mama Katze when n is 1).
+function cakeSvg(n) {
+  const C = 80, R = 46, at = (a, r) => [C + r * Math.sin(a), C - r * Math.cos(a)].map((v) => +v.toFixed(1));
+  const parts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * 2 * Math.PI, b = ((i + 1) / n) * 2 * Math.PI, size = n === 1 ? 40 : 24;
+    const d = n === 1 ? `M${C - R} ${C}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0`
+      : `M${C} ${C}L${at(a, R)}A${R} ${R} 0 0 1 ${at(b, R)}Z`;
+    const [x, y] = at(n === 1 ? Math.PI : (a + b) / 2, R + 4 + size / 2);
+    return `<path class="slice" d="${d}"/><use href="#toon" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"/>`;
+  });
+  return `<svg viewBox="-12 -12 184 184" aria-hidden="true">${parts.join('')}</svg>`;
 }
 
 // shortcut: progress lives in this browser only; fine for one child on one device.
@@ -184,7 +207,9 @@ function confetti() {
 const row = $('row'), hopper = $('hopper');
 let cells = [], hopX = 0;
 
-function drawRow(beats) {
+function drawRow(beats, cake) {
+  $('cake').hidden = !cake;
+  if (cake) $('cake').innerHTML = cakeSvg(beats.length);
   let tis = 0; // Ti always comes in pairs: the first of each pair carries the Balken
   row.className = 'row';
   row.innerHTML = beats.map((b) => {
@@ -214,6 +239,14 @@ function catTo(i, ms, glide) {
        { translate: at(0.92), scale: '1.3 0.78', offset: 0.92 }, { translate: at(1), scale: '1 1' }]
     : [{ translate: at(0), easing: 'ease-out' }, { translate: at(0.5, -Math.min(30, 10 + ms / 25)), easing: 'ease-in' }, { translate: at(1) }],
   ms);
+}
+
+// A kitten eats slice i of the Katzenkuchen, taking `ms` (as long as its note lasts).
+function eat(i, ms) {
+  const p = $('cake').querySelectorAll('.slice')[i];
+  if (!p) return;
+  p.style.transitionDuration = `${calm.matches ? 0 : ms}ms`;
+  p.classList.add('eaten');
 }
 
 /* ---------------- A lesson ---------------- */
@@ -267,11 +300,12 @@ function openLesson(l) {
 async function runStep(l, s, intro) {
   stop();
   here = [l, s];
-  const my = gen, lesson = LESSONS[l], [mode, pattern] = lesson.steps[s], beats = parseBeat(pattern);
+  const my = gen, lesson = LESSONS[l], [mode, pattern, line] = lesson.steps[s], beats = parseBeat(pattern);
   $('syl').textContent = '';
   $('paw-hint').textContent = mode === 'clap' ? 'Pfote tippen = klatschen' : 'Pfote halten = lange Note';
-  drawRow(beats);
+  drawRow(beats, lesson.cake);
   if (intro) { react('huepfen'); await say(lesson.intro); if (my !== gen) return; }
+  if (line) { await say(line); if (my !== gen) return; }
   await demo(beats); if (my !== gen) return;
   await say(PROMPT[mode]); if (my !== gen) return;
   row.classList.toggle('secret', !!lesson.secret);
@@ -294,6 +328,7 @@ async function demo(beats) {
       cells[i].classList.add('now');
       $('syl').textContent = SYL[b];
       if (!calm.matches) cells[i].querySelector('i').animate({ scale: ['0 1', '1 1'] }, ms);
+      eat(i, ms);
       catTo(i + 1, ms, b >= 2);
       later(() => cells[i].classList.remove('now'), ms);
     }, at * 1000);
@@ -301,6 +336,7 @@ async function demo(beats) {
   });
   await sleep(total * BEAT * 1000 + 350);
   $('syl').textContent = '';
+  $('cake').querySelectorAll('.slice').forEach((p) => p.classList.remove('eaten')); // a fresh cake for her turn
   catTo(0, 250);
 }
 
@@ -311,6 +347,7 @@ function noteStart(t, src) {
   const i = turn.starts.push(t) - 1, last = i + 1 === turn.beats.length;
   clearTimeout(idle);
   cells[i].classList.add('on');
+  eat(i, 200);
   $('syl').textContent = SYL[turn.beats[i]];
   catTo(i, 160);
   if (turn.mode === 'clap') idle = setTimeout(finish, last ? 350 : 5000);

@@ -192,3 +192,11 @@ main:has(#lesson:not([hidden])) .cat { width: min(50vw, 22dvh, 240px); } /* room
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
 .confetti span { position: absolute; top: -40px; font-size: 1.8rem; animation: fall 1.8s ease-in forwards; }
 @keyframes fall { to { translate: 0 110dvh; rotate: 270deg; } }
+
+/* ---------- Katzenkuchen ---------- */
+.cake svg { display: block; width: min(56vw, 24dvh, 220px); overflow: visible; }
+.cake .slice { fill: #f9d9a8; stroke: var(--pink); stroke-width: 3; stroke-linejoin: round; transition: opacity ease-in; }
+.cake .slice.eaten { opacity: 0.12; }
+main:has(#cake:not([hidden])) .cat { width: min(34vw, 14dvh, 160px); } /* the cake needs the room */
+
+a.pill { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
