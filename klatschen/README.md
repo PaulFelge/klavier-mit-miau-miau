@@ -11,7 +11,7 @@ A small web app (in German) for a 6-year-old who learns piano. It teaches the fo
 
 Every step works the same way:
 
-1. **Hear and see.** Miau Miau performs a row of notes: a soft click on every beat, a sung note, the note lit and its bar filling for exactly as long as it lasts. The little cat hops from note to note for Ta and Ti and glides, stretched long, for Ta-a and Ta-a-a-a. Each note is as wide as it is long.
+1. **Hear and see.** Miau Miau performs a row of notes: a soft click on every beat, a glockenspiel note with a soft tone held for the note's length, the syllable spoken, the note lit and its bar filling for exactly as long as it lasts. The little cat hops from note to note for Ta and Ti and glides, stretched long, for Ta-a and Ta-a-a-a. Each note is as wide as it is long.
 2. **Her turn.** She claps it (`clap` steps) or speaks it (`speak` steps), into the microphone or on the Klatsch-Pfote: tap = clap, press and hold = a held note.
 3. Right: the kitten claps and the next step comes. Not right: Miau Miau says what was off and shows it again. A finished lesson earns a star.
 
@@ -66,6 +66,12 @@ These lines have no clip yet:
 | Klatsch einmal ganz laut! | `klatsch-einmal-ganz-laut.mp3` |
 | Super, ich höre dich! | `super-ich-hore-dich.mp3` |
 | Ich habe nichts gehört. Nimm einfach die Klatsch-Pfote! | `ich-habe-nichts-gehort-nimm-einfach-die-klatsch-pfote.mp3` |
+| Ta | `ta.mp3` |
+| Ta-a | `ta-a.mp3` |
+| Ta-a-a-a | `ta-a-a-a.mp3` |
+| Ti-ti | `ti-ti.mp3` |
+
+The four syllables are spoken in the demo, each starting exactly on its note (a missing one stays silent; the device voice can't keep time). A clip longer than its note is faded out at the note's end.
 
 These already have clips, copied from the piano app: "Genau im Rhythmus!", "Geschafft! Du bekommst einen Stern!", "Fast! Der Rhythmus war noch nicht ganz richtig. Hör noch mal zu.", "Okay, ich höre nicht mehr zu.", "Ich kann dich nicht hören. Frag einen Erwachsenen, ob er das Mikrofon erlaubt."
 

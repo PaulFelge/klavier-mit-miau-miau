@@ -103,21 +103,53 @@ function tick(at = 0) {
   o.start(t); o.stop(t + 0.06);
 }
 
-// Miau Miau sings one note, `len` seconds long. Without `len` it sounds until the returned function is called.
+// Miau Miau plays one note, `len` seconds long: a glockenspiel strike, and under it a soft round tone that
+// lasts as long as the note, so a Ta-a-a-a is heard to be long. Without `len` it sounds until the returned function is called.
 function sing(at = 0, len) {
-  const to = out(), t = ctx.currentTime + at;
-  const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(560, t);
-  o.frequency.linearRampToValueAtTime(660, t + 0.07);
-  f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 2;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.3, t + 0.03);
-  o.connect(f).connect(g).connect(to);
+  const to = out(), t = ctx.currentTime + at, f0 = 784; // G5
+  const body = ctx.createGain();
+  // The strike: inharmonic partials of a metal bar, each dying away faster than the one below.
+  [[1, 0.22, 1.2], [2.76, 0.07, 0.4], [5.4, 0.03, 0.15]].forEach(([k, peak, decay]) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = f0 * k;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    o.connect(g).connect(to);
+    o.start(t); o.stop(t + decay + 0.05);
+  });
+  const o = ctx.createOscillator();
+  o.type = 'triangle';
+  o.frequency.value = f0;
+  body.gain.setValueAtTime(0.0001, t);
+  body.gain.exponentialRampToValueAtTime(0.07, t + 0.06);
+  o.connect(body).connect(to);
   o.start(t);
-  const stop = (when) => { g.gain.cancelScheduledValues(when); g.gain.setTargetAtTime(0.0001, when, 0.025); o.stop(when + 0.2); };
+  const stop = (when) => { body.gain.cancelScheduledValues(when); body.gain.setTargetAtTime(0.0001, when, 0.03); o.stop(when + 0.25); };
   if (len) stop(t + Math.max(0.08, len - 0.1)); // ends a little early, so two notes in a row stay two notes
   return () => stop(ctx.currentTime);
+}
+
+// Miau Miau speaks the syllables in the demo: Ta, Ta-a, Ta-a-a-a, Ti-ti (assets/voice/, see README).
+// Decoded into the audio context so each one starts exactly on its note. A missing clip just stays silent.
+const SYL_CLIP = { 4: 'Ta-a-a-a', 2: 'Ta-a', 1: 'Ta', 0.5: 'Ti-ti' };
+let sylBufs = null;
+// Resolves to { beats: AudioBuffer or null }.
+function loadSyllables() {
+  sylBufs ??= Promise.all(Object.entries(SYL_CLIP).map(([b, text]) =>
+    fetch(`assets/voice/${clipName(text)}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+      .then((a) => ctx.decodeAudioData(a)).catch(() => null).then((buf) => [b, buf]))).then(Object.fromEntries);
+  return sylBufs;
+}
+function syllable(bufs, b, at, len) {
+  const buf = bufs[b];
+  if (!buf) return;
+  const to = out(), t = ctx.currentTime + at, src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf;
+  g.gain.setValueAtTime(1, t);
+  g.gain.setTargetAtTime(0.0001, t + len - 0.05, 0.02); // a long clip must not spill into the next note
+  src.connect(g).connect(to);
+  src.start(t); src.stop(t + len + 0.2);
 }
 
 // Recorded lines live in assets/voice/ (see README); a missing clip is read by the device voice instead.
@@ -317,14 +349,20 @@ async function runStep(l, s, intro) {
 // Miau Miau performs the pattern: a click on every beat, a sung note, the note lit and its bar filling for
 // exactly as long as it lasts, and the cat hopping (short notes) or gliding (long notes) to the next one.
 async function demo(beats) {
-  const total = beats.reduce((a, b) => a + b, 0);
+  const total = beats.reduce((a, b) => a + b, 0), my = gen;
   show('Hör zu und schau!');
+  out();
+  const bufs = await loadSyllables(); // instant after the first time
+  if (my !== gen) return;
   quietUntil = performance.now() + total * BEAT * 1000 + 300;
   for (let k = 0; k < total; k++) tick(k * BEAT);
   let at = 0;
+  let tis = 0;
   beats.forEach((b, i) => {
     const ms = b * BEAT * 1000;
     sing(at, b * BEAT);
+    if (b !== 0.5) syllable(bufs, b, at, b * BEAT);
+    else if (tis++ % 2 === 0) syllable(bufs, b, at, 2 * b * BEAT); // one "Ti-ti" clip for the pair
     later(() => {
       cells[i].classList.add('now');
       $('syl').textContent = SYL[b];
